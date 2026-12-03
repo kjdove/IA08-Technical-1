@@ -43,24 +43,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             IA08TechnicalITheme {
-                var selectedColor by remember { mutableStateOf(Color.Black) }
-                var brushSize by remember { mutableFloatStateOf(15f) }
-
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Column(modifier = Modifier.padding(innerPadding)) {
-                        ToolPanel(
-                            selectedColor = selectedColor,
-                            onColorSelected = { selectedColor = it },
-                            brushSize = brushSize,
-                            onChangeBrushSize = { brushSize = it },
-                            onClearCanvas = { /* TODO: clear strokes later */ }
-                        )
-                    }
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Doodle()
                 }
             }
         }
     }
-}
+}//end to mainactivity
 
 data class Stroke(
     val path: Path,
@@ -193,6 +182,32 @@ fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color, currentBrus
         }//end to currentpath
     }//end to canvas
 }//end to drawingcanvas
+
+@Composable
+fun Doodle() {
+    val strokes = remember { mutableStateListOf<Stroke>() }
+    var selectedColor by remember { mutableStateOf(Color.Black) }
+    var brushSize by remember { mutableFloatStateOf(12f) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .systemBarsPadding()
+    ) {
+        ToolPanel(
+            selectedColor = selectedColor,
+            onColorSelected = { selectedColor = it },
+            brushSize = brushSize,
+            onChangeBrushSize = { brushSize = it },
+            onClearCanvas = { strokes.clear() }
+        )
+        DrawingCanvas(
+            strokes = strokes,
+            currentColor = selectedColor,
+            currentBrushSize = brushSize,
+            modifier = Modifier.weight(1f)
+        )
+    }//end to column
+}//end to doodle
 
 
 @Preview(showBackground = true)
