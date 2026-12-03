@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.input.pointer.pointerInput
-
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StampedPathEffectStyle
+import androidx.compose.ui.graphics.drawscope.DrawScope
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,7 +58,6 @@ enum class BrushPattern(val label: String) {
     DASHED("Dashed"),
     DOTTED("Dotted"),
     STAR_STAMP("Stars"),
-    TEXTURE("Chalk/Texture")
 }
 
 data class Stroke(
@@ -66,6 +67,54 @@ data class Stroke(
     val pattern: BrushPattern
 )
 
+fun createStarPath(radius: Float): Path {
+    return Path().apply {
+        val innerRadius = radius * 0.45f
+        for (i in 0 until 10) {
+            val angle = Math.toRadians((i * 36.0) - 90.0)
+            val r = if (i % 2 == 0) radius else innerRadius
+            val x = (r * kotlin.math.cos(angle)).toFloat()
+            val y = (r * kotlin.math.sin(angle)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+}
+
+fun buildPathEffect(pattern: BrushPattern, strokeWidth: Float): PathEffect? {
+    return when (pattern) {
+        BrushPattern.SOLID -> null
+        BrushPattern.DASHED -> PathEffect.dashPathEffect(
+            intervals = floatArrayOf(strokeWidth * 2.5f, strokeWidth * 1.5f),
+            phase = 0f
+        )
+        BrushPattern.DOTTED -> PathEffect.dashPathEffect(
+            intervals = floatArrayOf(1f, strokeWidth * 1.8f),
+            phase = 0f
+        )
+        BrushPattern.STAR_STAMP -> PathEffect.stampedPathEffect(
+            shape = createStarPath(strokeWidth * 0.8f),
+            advance = strokeWidth * 2.2f,
+            phase = 0f,
+            style = StampedPathEffectStyle.Rotate
+        )
+    }
+}
+
+private fun DrawScope.drawDoodlePath(
+    path: Path, color: Color, width: Float, pattern: BrushPattern
+) {
+    drawPath(
+        path = path,
+        color = color,
+        style = DrawStroke(
+            width = width,
+            cap = if (pattern == BrushPattern.DOTTED) StrokeCap.Round else StrokeCap.Round,
+            join = StrokeJoin.Round,
+            pathEffect = buildPathEffect(pattern, width)
+        )
+    )
+}
 
 //tool panel
 @Composable
@@ -73,8 +122,8 @@ fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: 
               onChangeBrushSize: (Float) -> Unit, onClearCanvas: () -> Unit,
               selectedPattern: BrushPattern, onPatternSelected: (BrushPattern)->Unit, modifier: Modifier = Modifier) {
     val colors = listOf(Color.Blue, Color.Green, Color.Cyan, Color.Magenta, Color.Black)
-    val patterns = listOf(BrushPattern.SOLID, BrushPattern.STAR_STAMP, BrushPattern.DOTTED,
-        BrushPattern.TEXTURE, BrushPattern.DASHED )
+    val patterns = listOf(BrushPattern.SOLID, BrushPattern.STAR_STAMP,
+        BrushPattern.DOTTED, BrushPattern.DASHED )
     Column(
         modifier = modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -132,15 +181,11 @@ fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: 
                 val isSelected = pattern == selectedPattern
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .border(
-                            width = if (isSelected) 3.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
-                            shape = CircleShape
-                        )
+
                         .clickable { onPatternSelected(pattern) }
-                )
+                ){
+                    Text(pattern.label, style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
     }//end to column
@@ -160,7 +205,7 @@ fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color,
             .fillMaxSize()
             .background(Color.White)
             .clipToBounds()
-            .pointerInput(currentColor, currentBrushSize) {
+            .pointerInput(currentColor, currentBrushSize, currentBrushPattern) {
                 detectDragGestures(
                     onDragStart = { offset ->
                         currentPath = Path().apply {
@@ -193,28 +238,8 @@ fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color,
             }//end to pointerinput
     ){
         val tick = dragTick
-        strokes.forEach { stroke ->
-            drawPath(
-                path = stroke.path,
-                color = stroke.color,
-                style = DrawStroke(
-                    width = stroke.width,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-        }//end to strokes
-        currentPath?.let { path ->
-            drawPath(
-                path = path,
-                color = currentColor,
-                style = DrawStroke(
-                    width = currentBrushSize,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-        }//end to currentpath
+        strokes.forEach { drawDoodlePath(it.path, it.color, it.width, it.pattern) }
+        currentPath?.let { drawDoodlePath(it, currentColor, currentBrushSize, currentBrushPattern) }
     }//end to canvas
 }//end to drawingcanvas
 
@@ -243,7 +268,7 @@ fun Doodle() {
             currentColor = selectedColor,
             currentBrushSize = brushSize,
             currentBrushPattern = selectedPattern,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
         )
     }//end to column
 }//end to doodle
