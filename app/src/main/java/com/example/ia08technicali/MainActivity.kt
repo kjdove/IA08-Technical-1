@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(modifier = Modifier.padding(innerPadding)) {
-                        toolPanel(
+                        ToolPanel(
                             selectedColor = selectedColor,
                             onColorSelected = { selectedColor = it },
                             brushSize = brushSize,
@@ -62,7 +62,7 @@ data class Stroke(
 
 //tool panel
 @Composable
-fun toolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: Float,
+fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: Float,
               onChangeBrushSize: (Float) -> Unit, onClearCanvas: () -> Unit, modifier: Modifier = Modifier) {
     val colors = listOf(Color.Blue, Color.Green, Color.Cyan, Color.Magenta, Color.Black)
 
@@ -131,7 +131,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 @Composable
 fun ToolPanelPreview() {
     IA08TechnicalITheme {
-        toolPanel(
+        ToolPanel(
             selectedColor = Color.Blue,
             onColorSelected = {},
             brushSize = 20f,
