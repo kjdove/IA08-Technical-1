@@ -51,19 +51,30 @@ class MainActivity : ComponentActivity() {
     }
 }//end to mainactivity
 
+enum class BrushPattern(val label: String) {
+    SOLID("Solid"),
+    DASHED("Dashed"),
+    DOTTED("Dotted"),
+    STAR_STAMP("Stars"),
+    TEXTURE("Chalk/Texture")
+}
+
 data class Stroke(
     val path: Path,
     val color: Color,
-    val width: Float
+    val width: Float,
+    val pattern: BrushPattern
 )
 
 
 //tool panel
 @Composable
 fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: Float,
-              onChangeBrushSize: (Float) -> Unit, onClearCanvas: () -> Unit, modifier: Modifier = Modifier) {
+              onChangeBrushSize: (Float) -> Unit, onClearCanvas: () -> Unit,
+              selectedPattern: BrushPattern, onPatternSelected: (BrushPattern)->Unit, modifier: Modifier = Modifier) {
     val colors = listOf(Color.Blue, Color.Green, Color.Cyan, Color.Magenta, Color.Black)
-
+    val patterns = listOf(BrushPattern.SOLID, BrushPattern.STAR_STAMP, BrushPattern.DOTTED,
+        BrushPattern.TEXTURE, BrushPattern.DASHED )
     Column(
         modifier = modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -111,13 +122,36 @@ fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: 
                 modifier = Modifier.weight(1f)
             )
         }//end to row brush size
+
+        //brush pattern
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ){
+            patterns.forEach { pattern ->
+                val isSelected = pattern == selectedPattern
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .border(
+                            width = if (isSelected) 3.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray,
+                            shape = CircleShape
+                        )
+                        .clickable { onPatternSelected(pattern) }
+                )
+            }
+        }
     }//end to column
 }//end to toolPanel
 
 
 //canvas
 @Composable
-fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color, currentBrushSize: Float, modifier: Modifier = Modifier) {
+fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color,
+                  currentBrushSize: Float, currentBrushPattern: BrushPattern,
+                  modifier: Modifier = Modifier) {
     var currentPath by remember { mutableStateOf<Path?>(null) }
     var dragTick by remember { mutableIntStateOf(0) }
 
@@ -145,7 +179,8 @@ fun DrawingCanvas(strokes: MutableList<Stroke>, currentColor: Color, currentBrus
                                 Stroke(
                                     path = path,
                                     color = currentColor,
-                                    width = currentBrushSize
+                                    width = currentBrushSize,
+                                    pattern = currentBrushPattern
                                 )
                             )
                         }
@@ -188,6 +223,7 @@ fun Doodle() {
     val strokes = remember { mutableStateListOf<Stroke>() }
     var selectedColor by remember { mutableStateOf(Color.Black) }
     var brushSize by remember { mutableFloatStateOf(12f) }
+    var selectedPattern by remember { mutableStateOf(value = BrushPattern.SOLID) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -198,12 +234,15 @@ fun Doodle() {
             onColorSelected = { selectedColor = it },
             brushSize = brushSize,
             onChangeBrushSize = { brushSize = it },
-            onClearCanvas = { strokes.clear() }
+            onClearCanvas = { strokes.clear() },
+            onPatternSelected = {selectedPattern = it},
+            selectedPattern = selectedPattern
         )
         DrawingCanvas(
             strokes = strokes,
             currentColor = selectedColor,
             currentBrushSize = brushSize,
+            currentBrushPattern = selectedPattern,
             modifier = Modifier.weight(1f)
         )
     }//end to column
@@ -219,7 +258,9 @@ fun ToolPanelPreview() {
             onColorSelected = {},
             brushSize = 20f,
             onChangeBrushSize = {},
-            onClearCanvas = {}
+            onClearCanvas = {},
+            selectedPattern = BrushPattern.SOLID,
+            onPatternSelected = {}
         )
     }
 }//end to toolpanelpreview
