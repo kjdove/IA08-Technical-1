@@ -117,16 +117,6 @@ fun ToolPanel(selectedColor: Color, onColorSelected: (Color)-> Unit, brushSize: 
 }//end to toolPanel
 
 
-
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
 @Preview(showBackground = true)
 @Composable
 fun ToolPanelPreview() {
